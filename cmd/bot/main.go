@@ -31,9 +31,19 @@ func main(){
   voiceChannel:=""
   guild,err:=s.State.Guild(i.GuildID);if err==nil{for _,vs:=range guild.VoiceStates{if vs.UserID==i.Member.User.ID{voiceChannel=vs.ChannelID;break}}}
   if voiceChannel==""{reply(s,i,"Entre em um canal de voz primeiro.");return}
-  if err:=p.Connect(s,i.GuildID,voiceChannel);err!=nil{reply(s,i,"Erro de conexão: "+err.Error());return}
-  reply(s,i,"🔎 Procurando e adicionando à fila...")
-  go func(){tracks,err:=music.Resolve(query);if err!=nil{_,_=s.FollowupMessageCreate(i.Interaction,true,&discordgo.WebhookParams{Content:"Erro: "+err.Error()});return}
+  // Discord requires an interaction acknowledgement within three seconds.
+  if err:=s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseDeferredChannelMessageWithSource});err!=nil{
+   log.Printf("defer play interaction: %v",err);return
+  }
+  go func(){
+   if err:=p.Connect(s,i.GuildID,voiceChannel);err!=nil{
+    log.Printf("voice connect: %v",err)
+    _,_=s.FollowupMessageCreate(i.Interaction,true,&discordgo.WebhookParams{Content:"Erro de conexão: "+err.Error()});return
+   }
+   tracks,err:=music.Resolve(query);if err!=nil{
+    log.Printf("resolve track: %v",err)
+    _,_=s.FollowupMessageCreate(i.Interaction,true,&discordgo.WebhookParams{Content:"Erro: "+err.Error()});return
+   }
    added:=0;for _,t:=range tracks{t.RequestedBy=i.Member.User.Username;if p.Enqueue(t)==nil{added++}}
    _,_=s.FollowupMessageCreate(i.Interaction,true,&discordgo.WebhookParams{Content:fmt.Sprintf("🎵 %d música(s) adicionada(s).",added)})
   }()
