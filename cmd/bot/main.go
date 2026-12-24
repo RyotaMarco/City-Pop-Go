@@ -4,6 +4,9 @@ import (
  "fmt"
  "log"
  "os"
+ "os/signal"
+ "syscall"
+ "sync"
  "strconv"
  "strings"
  "github.com/bwmarrin/discordgo"
@@ -11,7 +14,8 @@ import (
  "github.com/RyotaMarco/City-Pop-Go/internal/music"
 )
 var players=map[string]*music.Player{}
-func player(id string)*music.Player{p:=players[id];if p==nil{p=music.NewPlayer(100);players[id]=p};return p}
+var playersMu sync.Mutex
+func player(id string)*music.Player{playersMu.Lock();defer playersMu.Unlock();p:=players[id];if p==nil{p=music.NewPlayer(100);players[id]=p};return p}
 func reply(s *discordgo.Session,i *discordgo.InteractionCreate,msg string){_ = s.InteractionRespond(i.Interaction,&discordgo.InteractionResponse{Type:discordgo.InteractionResponseChannelMessageWithSource,Data:&discordgo.InteractionResponseData{Content:msg}})}
 func option(i *discordgo.InteractionCreate)string{if len(i.ApplicationCommandData().Options)>0{return i.ApplicationCommandData().Options[0].StringValue()};return ""}
 func main(){
@@ -55,5 +59,13 @@ func main(){
  guildID:=os.Getenv("DISCORD_GUILD_ID")
  for _,cmd:=range commands{if _,err=s.ApplicationCommandCreate(s.State.User.ID,guildID,cmd);err!=nil{log.Printf("register %s: %v",cmd.Name,err)}}
  log.Println("City Pop online. Press Ctrl+C to stop.")
- select{}
+ stop := make(chan os.Signal,1)
+ signal.Notify(stop,os.Interrupt,syscall.SIGTERM)
+ <-stop
+ log.Println("Shutting down music sessions...")
+ playersMu.Lock()
+ active:=make([]*music.Player,0,len(players))
+ for _,p:=range players {active=append(active,p)}
+ playersMu.Unlock()
+ for _,p:=range active {p.Stop()}
 }
