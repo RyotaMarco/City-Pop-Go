@@ -12,7 +12,8 @@ jobs:
           go-version-file: go.mod
           cache: true
       - run: go mod tidy
-      - run: gofmt -w ./cmd ./internal
+      - run: test -z "$(gofmt -l ./cmd ./internal)"
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build ./cmd/bot
+      - run: docker build -t city-pop:ci .
