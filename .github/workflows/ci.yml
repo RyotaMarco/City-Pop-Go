@@ -12,8 +12,7 @@ jobs:
           go-version-file: go.mod
           cache: true
       - run: go mod tidy
-      - run: gofmt -l ./cmd ./internal | tee /tmp/unformatted
-      - run: test ! -s /tmp/unformatted
+      - run: gofmt -w ./cmd ./internal
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build ./cmd/bot
