@@ -1,6 +1,6 @@
 FROM golang:1.24-bookworm AS builder
 WORKDIR /src
-COPY go.mod go.sum ./
+COPY go.mod ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -o /out/city-pop ./cmd/bot
