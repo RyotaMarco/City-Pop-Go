@@ -6,7 +6,7 @@ import (
  "sync"
  "time"
  "github.com/bwmarrin/discordgo"
- "github.com/jonas747/dca"
+ "github.com/jonas747/dca/v2"
 )
 type Player struct {
  mu sync.Mutex
