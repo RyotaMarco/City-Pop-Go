@@ -9,7 +9,7 @@ import (
  "sync"
  "strconv"
  "strings"
- "github.com/bwmarrin/discordgo"
+ "github.com/Mihonarium/discordgo"
  "github.com/joho/godotenv"
  "github.com/RyotaMarco/City-Pop-Go/internal/music"
 )
@@ -53,7 +53,14 @@ func main(){
  case "stop":p.Stop();reply(s,i,"⏹️ Parado e desconectado.")
  case "now":if t,ok:=p.Now();ok{reply(s,i,"🎶 "+t.Title)}else{reply(s,i,"Nada tocando.")}
  case "queue":tracks:=p.Queue.List();if len(tracks)==0{reply(s,i,"Fila vazia.");return};lines:=[]string{};for j,t:=range tracks{if j>=15{break};lines=append(lines,fmt.Sprintf("%d. %s",j+1,t.Title))};reply(s,i,strings.Join(lines,"\n"))
- case "shuffle":p.Queue.Shuffle();reply(s,i,"🔀 Fila embaralhada.")
+ case "shuffle":
+  mode:=option(i)
+  switch mode {
+  case "on":p.Queue.SetShuffle(true);reply(s,i,"🔀 Aleatório ativado. Próximas músicas serão sorteadas.")
+  case "off":p.Queue.SetShuffle(false);reply(s,i,"➡️ Aleatório desativado. Músicas restantes seguem a ordem da playlist.")
+  case "status":if p.Queue.ShuffleEnabled(){reply(s,i,"🔀 Aleatório: ativado.")}else{reply(s,i,"➡️ Aleatório: desativado.")}
+  default:reply(s,i,"Escolha on, off ou status.")
+  }
  case "clear":p.Queue.Clear();reply(s,i,"🧹 Fila limpa.")
  case "remove":n,e:=strconv.Atoi(option(i));if e!=nil{reply(s,i,"Posição inválida.");return};t,e:=p.Queue.Remove(n);if e!=nil{reply(s,i,e.Error())}else{reply(s,i,"Removida: "+t.Title)}
  }
@@ -63,6 +70,7 @@ func main(){
  for _,name:=range []string{"play","skip","pause","resume","stop","now","queue","shuffle","clear","remove"}{
   cmd:=&discordgo.ApplicationCommand{Name:name,Description:"City Pop music: "+name}
   if name=="play"{cmd.Options=[]*discordgo.ApplicationCommandOption{{Type:discordgo.ApplicationCommandOptionString,Name:"query",Description:"YouTube URL, playlist or search",Required:true}}}
+  if name=="shuffle"{cmd.Options=[]*discordgo.ApplicationCommandOption{{Type:discordgo.ApplicationCommandOptionString,Name:"mode",Description:"Ativar, desativar ou consultar o modo aleatório",Required:true,Choices:[]*discordgo.ApplicationCommandOptionChoice{{Name:"Ativar",Value:"on"},{Name:"Desativar",Value:"off"},{Name:"Status",Value:"status"}}}}}
   if name=="remove"{cmd.Options=[]*discordgo.ApplicationCommandOption{{Type:discordgo.ApplicationCommandOptionString,Name:"position",Description:"Queue position",Required:true}}}
   commands=append(commands,cmd)
  }
