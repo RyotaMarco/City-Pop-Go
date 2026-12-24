@@ -10,6 +10,7 @@ import (
  "strconv"
  "strings"
  "github.com/Mihonarium/discordgo"
+ "github.com/thomas-vilte/dave-go/session"
  "github.com/joho/godotenv"
  "github.com/RyotaMarco/City-Pop-Go/internal/music"
 )
@@ -22,6 +23,8 @@ func main(){
  _=godotenv.Load()
  token:=os.Getenv("DISCORD_TOKEN");if token==""{log.Fatal("DISCORD_TOKEN missing")}
  s,err:=discordgo.New("Bot "+token);if err!=nil{log.Fatal(err)}
+ // Discord voice requires DAVE E2EE. The default noop session is rejected with 4017.
+ s.DAVESessionCreate=session.CreateFunc()
  s.AddHandler(func(s *discordgo.Session,i *discordgo.InteractionCreate){
  if i.Type!=discordgo.InteractionApplicationCommand||i.GuildID==""{return}
  name:=i.ApplicationCommandData().Name;p:=player(i.GuildID)
