@@ -1,8 +1,8 @@
 FROM golang:1.24-bookworm AS builder
 WORKDIR /src
 COPY go.mod ./
-RUN GOWORK=off go mod tidy
 COPY . .
+RUN GOWORK=off go mod tidy
 RUN GOWORK=off CGO_ENABLED=0 go build -trimpath -o /out/city-pop ./cmd/bot
 
 FROM python:3.12-slim-bookworm
